@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF to DICOM SR Converter</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #3498db;
+            --accent: #e74c3c;
+            --light: #ecf0f1;
+            --dark: #34495e;
+            --success: #2ecc71;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        
+        header {
+            background: var(--primary);
+            color: white;
+            padding: 1.5rem;
+            text-align: center;
+        }
+        
+        h1 {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .subtitle {
+            font-weight: 300;
+            opacity: 0.8;
+        }
+        
+        .content {
+            padding: 2rem;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+        }
+        
+        @media (max-width: 900px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .panel {
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 1.5rem;
+            background: white;
+        }
+        
+        .panel-title {
+            font-size: 1.2rem;
+            color: var(--primary);
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid var(--secondary);
+        }
+        
+        .upload-area {
+            border: 2px dashed var(--secondary);
+            border-radius: 8px;
+            padding: 2rem;
+            text-align: center;
+            transition: all 0.3s;
+            cursor: pointer;
+            margin-bottom: 1.5rem;
+        }
+        
+        .upload-area:hover {
+            background: #f8f9fa;
+            border-color: var(--primary);
+        }
+        
+        .upload-icon {
+            font-size: 3rem;
+            color: var(--secondary);
+            margin-bottom: 1rem;
+        }
+        
+        .btn {
+            background: var(--secondary);
+            color: white;
+            border: none;
+            padding: 0.8rem 1.5rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .btn:hover {
+            background: var(--primary);
+            transform: translateY(-2px);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .btn-convert {
+            background: var(--success);
+            margin-top: 1.5rem;
+            width: 100%;
+            padding: 1rem;
+            font-size: 1.1rem;
+        }
+        
+        .btn-convert:hover {
+            background: #27ae60;
+        }
+        
+        .btn i {
+            margin-right: 0.5rem;
+        }
+        
+        .file-info {
+            background: #f8f9fa;
+            padding: 1rem;
+            border-radius: 6px;
+            margin-top: 1rem;
+            display: none;
+        }
+        
+        .preview-container {
+            height: 300px;
+            overflow: auto;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            padding: 1rem;
+            margin: 1rem 0;
+            background: #fafafa;
+        }
+        
+        .dicom-preview {
+            font-family: monospace;
+            white-space: pre;
+            font-size: 0.9rem;
+        }
+        
+        .progress-container {
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 1.5rem 0;
+            display: none;
+        }
+        
+        .progress-bar {
+            height: 100%;
+            background: var(--secondary);
+            width: 0%;
+            transition: width 0.4s;
+        }
+        
+        .status {
+            text-align: center;
+            padding: 1rem;
+            font-weight: 500;
+            display: none;
+        }
+        
+        .success {
+            color: var(--success);
+        }
+        
+        .error {
+            color: var(--accent);
+        }
+        
+        .download-btn {
+            background: var(--success);
+            display: none;
+            margin: 1rem auto;
+        }
+        
+        .instructions {
+            background: #e3f2fd;
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin-top: 2rem;
+        }
+        
+        .instructions h3 {
+            color: var(--primary);
+            margin-bottom: 1rem;
+        }
+        
+        .instructions ol {
+            margin-left: 1.5rem;
+            line-height: 1.6;
+        }
+        
+        .instructions li {
+            margin-bottom: 0.5rem;
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 2rem;
+            color: var(--dark);
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>PDF to DICOM SR Converter</h1>
+            <p class="subtitle">Convert your PDF reports to DICOM Structured Reporting format</p>
+        </header>
+        
+        <div class="content">
+            <div class="panel">
+                <h2 class="panel-title">Upload PDF</h2>
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">📄</div>
+                    <p>Click to browse or drag & drop your PDF file</p>
+                    <input type="file" id="fileInput" accept=".pdf" hidden>
+                </div>
+                
+                <div class="file-info" id="fileInfo">
+                    <h3>File Details:</h3>
+                    <p id="fileName"></p>
+                    <p id="fileSize"></p>
+                </div>
+                
+                <div class="preview-container">
+                    <p id="pdfPreview">PDF preview will be shown here after upload</p>
+                </div>
+                
+                <button class="btn btn-convert" id="convertBtn" disabled>
+                    <i>🔄</i> Convert to DICOM SR
+                </button>
+                
+                <div class="progress-container" id="progressContainer">
+                    <div class="progress-bar" id="progressBar"></div>
+                </div>
+                
+                <div class="status" id="statusMessage"></div>
+            </div>
+            
+            <div class="panel">
+                <h2 class="panel-title">DICOM SR Output</h2>
+                <div class="preview-container">
+                    <pre class="dicom-preview" id="dicomPreview">DICOM SR content will be displayed here after conversion</pre>
+                </div>
+                
+                <button class="btn download-btn" id="downloadBtn">
+                    <i>💾</i> Download DICOM SR File
+                </button>
+                
+                <div class="instructions">
+                    <h3>About DICOM Structured Reports</h3>
+                    <p>DICOM SR (Structured Reporting) provides a standard for encoding medical reports in a structured format that can be shared across systems.</p>
+                    <p>This tool simulates the conversion process from PDF to DICOM SR format for demonstration purposes.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <footer>
+        <p>Note: This is a simulation for demonstration purposes. Actual DICOM SR conversion requires specialized libraries.</p>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const uploadArea = document.getElementById('uploadArea');
+            const fileInput = document.getElementById('fileInput');
+            const fileInfo = document.getElementById('fileInfo');
+            const fileName = document.getElementById('fileName');
+            const fileSize = document.getElementById('fileSize');
+            const pdfPreview = document.getElementById('pdfPreview');
+            const convertBtn = document.getElementById('convertBtn');
+            const progressContainer = document.getElementById('progressContainer');
+            const progressBar = document.getElementById('progressBar');
+            const statusMessage = document.getElementById('statusMessage');
+            const dicomPreview = document.getElementById('dicomPreview');
+            const downloadBtn = document.getElementById('downloadBtn');
+            
+            // Handle drag and drop events
+            uploadArea.addEventListener('click', () => fileInput.click());
+            
+            uploadArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadArea.style.borderColor = '#3498db';
+                uploadArea.style.backgroundColor = '#f8f9fa';
+            });
+            
+            uploadArea.addEventListener('dragleave', () => {
+                uploadArea.style.borderColor = '#3498db';
+                uploadArea.style.backgroundColor = 'transparent';
+            });
+            
+            uploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                if (e.dataTransfer.files.length) {
+                    handleFile(e.dataTransfer.files[0]);
+                }
+            });
+            
+            fileInput.addEventListener('change', () => {
+                if (fileInput.files.length) {
+                    handleFile(fileInput.files[0]);
+                }
+            });
+            
+            // Handle the selected file
+            function handleFile(file) {
+                if (file.type !== 'application/pdf') {
+                    showStatus('Please upload a PDF file', 'error');
+                    return;
+                }
+                
+                // Display file information
+                fileInfo.style.display = 'block';
+                fileName.textContent = `Name: ${file.name}`;
+                fileSize.textContent = `Size: ${(file.size / 1024).toFixed(2)} KB`;
+                
+                // Simulate PDF preview (in a real app, you would use PDF.js)
+                pdfPreview.textContent = `PDF Preview for: ${file.name}\n\nThis is a simulation of PDF content extraction. In a real application, the actual PDF content would be displayed here.`;
+                
+                // Enable convert button
+                convertBtn.disabled = false;
+                
+                // Reset conversion UI
+                progressContainer.style.display = 'none';
+                progressBar.style.width = '0%';
+                statusMessage.style.display = 'none';
+                downloadBtn.style.display = 'none';
+                dicomPreview.textContent = 'DICOM SR content will be displayed here after conversion';
+            }
+            
+            // Handle conversion
+            convertBtn.addEventListener('click', () => {
+                // Show progress
+                progressContainer.style.display = 'block';
+                statusMessage.style.display = 'block';
+                statusMessage.textContent = 'Converting...';
+                statusMessage.className = 'status';
+                
+                // Simulate conversion progress
+                let progress = 0;
+                const interval = setInterval(() => {
+                    progress += 5;
+                    progressBar.style.width = `${progress}%`;
+                    
+                    if (progress >= 100) {
+                        clearInterval(interval);
+                        conversionComplete();
+                    }
+                }, 100);
+            });
+            
+            function conversionComplete() {
+                statusMessage.textContent = 'Conversion completed successfully!';
+                statusMessage.className = 'status success';
+                
+                // Display simulated DICOM SR content
+                dicomPreview.textContent = generateSampleDICOMSR();
+                
+                // Show download button
+                downloadBtn.style.display = 'block';
+            }
+            
+            // Generate sample DICOM SR content
+            function generateSampleDICOMSR() {
+                return `(0008,0005) CS [ISO_IR 100] Specific Character Set
+(0008,0060) CS [SR] Modality
+(0008,0070) LO [ACME Healthcare] Manufacturer
+(0010,0010) PN [Patient^Sample] Patient's Name
+(0010,0020) LO [P123456] Patient ID
+(0010,0030) DA [19800101] Patient's Birth Date
+(0010,0040) CS [M] Patient's Sex
+(0020,000D) UI [1.2.3.4.5.6.7] Study Instance UID
+(0020,000E) UI [1.2.3.4.5.6.7.8] Series Instance UID
+(0008,0018) UI [1.2.3.4.5.6.7.8.9] SOP Instance UID
+(0008,0023) DA [20230915] Content Date
+(0008,0033) TM [143000] Content Time
+(0040,A043) SQ (Item with nested sequence)
+  (0008,0104) LO [Radiology Report] Concept Name Code Meaning
+  (0008,0100) SH [121071] Code Value
+  (0008,0102) SH [DCM] Coding Scheme Designator
+(0040,A730) SQ (Item with nested sequence)
+  (0040,A043) SQ (Item with nested sequence)
+    (0008,0100) SH [121070] Code Value
+    (0008,0104) LO [Findings] Concept Name Code Meaning
+    (0008,0102) SH [DCM] Coding Scheme Designator
+  (0040,A160) UT [This is a simulated radiology report generated from PDF content.
+The report indicates normal findings with no significant abnormalities detected.
+All anatomical structures appear within normal limits.] Text Value`;
+            }
+            
+            // Handle download
+            downloadBtn.addEventListener('click', () => {
+                showStatus('Downloading DICOM SR file...', '');
+                
+                // In a real application, this would create an actual DICOM file
+                // For this simulation, we'll create a text file with the SR content
+                const blob = new Blob([dicomPreview.textContent], { type: 'text/plain' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'converted_report.dcm';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                
+                setTimeout(() => {
+                    showStatus('Download completed!', 'success');
+                }, 1000);
+            });
+            
+            function showStatus(message, type) {
+                statusMessage.textContent = message;
+                statusMessage.className = 'status ' + type;
+                statusMessage.style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>

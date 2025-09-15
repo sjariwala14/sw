@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DICOMizer - PDF to DICOM SR Converter</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #3498db;
+            --accent: #e74c3c;
+            --light: #ecf0f1;
+            --dark: #34495e;
+            --success: #2ecc71;
+            --warning: #f39c12;
+            --info: #1abc9c;
+            --gray: #7f8c8d;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem;
+            color: var(--dark);
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 1400px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.15);
+            overflow: hidden;
+            margin-bottom: 2rem;
+        }
+        
+        header {
+            background: var(--primary);
+            color: white;
+            padding: 1.8rem;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .header-content {
+            position: relative;
+            z-index: 2;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+        }
+        
+        .logo {
+            font-size: 2.8rem;
+            color: var(--secondary);
+        }
+        
+        .subtitle {
+            font-weight: 300;
+            opacity: 0.9;
+            font-size: 1.2rem;
+            max-width: 600px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+        
+        .content {
+            padding: 2.5rem;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2.5rem;
+        }
+        
+        @media (max-width: 1000px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .panel {
+            border: 1px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 2rem;
+            background: white;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+            transition: transform 0.3s;
+        }
+        
+        .panel:hover {
+            transform: translateY(-5px);
+        }
+        
+        .panel-title {
+            font-size: 1.4rem;
+            color: var(--primary);
+            margin-bottom: 1.5rem;
+            padding-bottom: 0.8rem;
+            border-bottom: 3px solid var(--secondary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .upload-area {
+            border: 3px dashed var(--secondary);
+            border-radius: 12px;
+            padding: 2.5rem;
+            text-align: center;
+            transition: all 0.3s;
+            cursor: pointer;
+            margin-bottom: 2rem;
+            background: #f9fbfd;
+        }
+        
+        .upload-area:hover {
+            background: #edf5fd;
+            border-color: var(--primary);
+        }
+        
+        .upload-area.highlight {
+            background: #e1f0ff;
+            border-color: var(--info);
+        }
+        
+        .upload-icon {
+            font-size: 4rem;
+            color: var(--secondary);
+            margin-bottom: 1.5rem;
+        }
+        
+        .btn {
+            background: var(--secondary);
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1.1rem;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: 0 4px 6px rgba(50, 50, 93, 0.11), 0 1px 3px rgba(0, 0, 0, 0.08);
+        }
+        
+        .btn:hover {
+            background: var(--primary);
+            transform: translateY(-2px);
+            box-shadow: 0 7px 14px rgba(50, 50, 93, 0.1), 0 3px 6px rgba(0, 0, 0, 0.08);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .btn-convert {
+            background: var(--success);
+            margin-top: 2rem;
+            width: 100%;
+            padding: 1.2rem;
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+        
+        .btn-convert:hover {
+            background: #27ae60;
+        }
+        
+        .file-info {
+            background: #f8f9fa;
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin-top: 1.5rem;
+            display: none;
+            border-left: 4px solid var(--info);
+        }
+        
+        .preview-container {
+            height: 320px;
+            overflow: auto;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin: 1.5rem 0;
+            background: #fafafa;
+            font-family: 'Courier New', monospace;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+        
+        .dicom-preview {
+            white-space: pre;
+        }
+        
+        .progress-container {
+            height: 12px;
+            background: #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 2rem 0;
+            display: none;
+        }
+        
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--secondary), var(--info));
+            width: 0%;
+            transition: width 0.4s ease;
+            border-radius: 10px;
+        }
+        
+        .status {
+            text-align: center;
+            padding: 1.2rem;
+            font-weight: 500;
+            display: none;
+            border-radius: 8px;
+            margin: 1rem 0;
+        }
+        
+        .success {
+            background: #e8faf1;
+            color: var(--success);
+            border: 1px solid #a3e9c0;
+        }
+        
+        .error {
+            background: #feecf0;
+            color: var(--accent);
+            border: 1px solid #f5c6d1;
+        }
+        
+        .info {
+            background: #e8f4fd;
+            color: var(--info);
+            border: 1px solid #a3d1e9;
+        }
+        
+        .download-btn {
+            background: var(--info);
+            display: none;
+            margin: 1.5rem auto;
+            padding: 1rem 2.5rem;
+        }
+        
+        .instructions {
+            background: #e3f2fd;
+            padding: 2rem;
+            border-radius: 12px;
+            margin-top: 2.5rem;
+            border-left: 5px solid var(--secondary);
+        }
+        
+        .instructions h3 {
+            color: var(--primary);
+            margin-bottom: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .instructions ol {
+            margin-left: 1.8rem;
+            line-height: 1.8;
+        }
+        
+        .instructions li {
+            margin-bottom: 0.8rem;
+        }
+        
+        .dicom-tags {
+            color: #2c5282;
+            font-weight: 600;
+        }
+        
+        .dicom-values {
+            color: #718096;
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 2rem;
+            color: var(--dark);
+            font-size: 1rem;
+            max-width: 800px;
+        }
+        
+        .conversion-steps {
+            display: flex;
+            justify-content: space-between;
+            margin: 2rem 0;
+            position: relative;
+        }
+        
+        .conversion-steps::before {
+            content: '';
+            position: absolute;
+            top: 20px;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: #e0e0e0;
+            z-index: 1;
+        }
+        
+        .step {
+            text-align: center;
+            position: relative;
+            z-index: 2;
+            width: 25%;
+        }
+        
+        .step-icon {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: white;
+            border: 3px solid #e0e0e0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1rem;
+            font-size: 1.2rem;
+            color: var(--gray);
+        }
+        
+        .step.active .step-icon {
+            background: var(--secondary);
+            border-color: var(--secondary);
+            color: white;
+        }
+        
+        .step.completed .step-icon {
+            background: var(--success);
+            border-color: var(--success);
+            color: white;
+        }
+        
+        .step-text {
+            font-size: 0.9rem;
+            color: var(--gray);
+        }
+        
+        .step.active .step-text {
+            color: var(--primary);
+            font-weight: 600;
+        }
+        
+        .metadata-form {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.2rem;
+            margin-top: 1.5rem;
+        }
+        
+        .form-group {
+            margin-bottom: 1rem;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: var(--dark);
+        }
+        
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 0.8rem 1rem;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 1rem;
+        }
+        
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: var(--secondary);
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-content">
+                <h1><i class="fas fa-x-ray logo"></i> DICOMizer</h1>
+                <p class="subtitle">Convert PDF medical reports to DICOM Structured Reporting (SR) format for seamless integration with PACS</p>
+            </div>
+        </header>
+        
+        <div class="content">
+            <div class="panel">
+                <h2 class="panel-title"><i class="fas fa-file-pdf"></i> PDF Input</h2>
+                
+                <div class="conversion-steps">
+                    <div class="step active" id="step1">
+                        <div class="step-icon">1</div>
+                        <div class="step-text">Upload PDF</div>
+                    </div>
+                    <div class="step" id="step2">
+                        <div class="step-icon">2</div>
+                        <div class="step-text">Set Metadata</div>
+                    </div>
+                    <div class="step" id="step3">
+                        <div class="step-icon">3</div>
+                        <div class="step-text">Convert</div>
+                    </div>
+                    <div class="step" id="step4">
+                        <div class="step-icon">4</div>
+                        <div class="step-text">Download</div>
+                    </div>
+                </div>
+                
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon"><i class="fas fa-cloud-upload-alt"></i></div>
+                    <p>Click to browse or drag & drop your PDF file</p>
+                    <p class="file-type">Supported: PDF files (medical reports, imaging summaries)</p>
+                    <input type="file" id="fileInput" accept=".pdf" hidden>
+                </div>
+                
+                <div class="file-info" id="fileInfo">
+                    <h3><i class="fas fa-info-circle"></i> File Details:</h3>
+                    <p id="fileName"></p>
+                    <p id="fileSize"></p>
+                    <p id="fileType"></p>
+                </div>
+                
+                <div class="metadata-form" id="metadataForm" style="display: none;">
+                    <div class="form-group">
+                        <label for="patientName">Patient Name</label>
+                        <input type="text" id="patientName" placeholder="Last, First">
+                    </div>
+                    <div class="form-group">
+                        <label for="patientID">Patient ID</label>
+                        <input type="text" id="patientID" placeholder">
+                    </div>
+                    <div class="form-group">
+                        <label for="studyDate">Study Date</label>
+                        <input type="date" id="studyDate">
+                    </div>
+                    <div class="form-group">
+                        <label for="modality">Modality</label>
+                        <select id="modality">
+                            <option value="SR">Structured Report (SR)</option>
+                            <option value="CT">CT</option>
+                            <option value="MR">MR</option>
+                            <option value="US">US</option>
+                            <option value="XR">X-Ray</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="preview-container">
+                    <p id="pdfPreview">PDF content will be shown here after upload. For demonstration purposes, we're showing a sample medical report.</p>
+                </div>
+                
+                <button class="btn btn-convert" id="convertBtn" disabled>
+                    <i class="fas fa-exchange-alt"></i> Convert to DICOM SR
+                </button>
+                
+                <div class="progress-container" id="progressContainer">
+                    <div class="progress-bar" id="progressBar"></div>
+                </div>
+                
+                <div class="status info" id="statusMessage"></div>
+            </div>
+            
+            <div class="panel">
+                <h2 class="panel-title"><i class="fas fa-file-medical"></i> DICOM SR Output</h2>
+                
+                <div class="preview-container">
+                    <pre class="dicom-preview" id="dicomPreview">DICOM SR content will be displayed here after conversion</pre>
+                </div>
+                
+                <button class="btn download-btn" id="downloadBtn">
+                    <i class="fas fa-download"></i> Download DICOM SR File
+                </button>
+                
+                <div class="instructions">
+                    <h3><i class="fas fa-lightbulb"></i> About DICOM Structured Reports</h3>
+                    <p>DICOM SR (Structured Reporting) provides a standard for encoding medical reports in a structured format that can be shared across systems. Key benefits include:</p>
+                    <ul>
+                        <li>Standardized format for interoperability between PACS and EHR systems</li>
+                        <li>Structured data that can be processed by automated systems</li>
+                        <li>Maintains context and relationships between findings</li>
+                        <li>Supports quantitative measurements and qualitative observations</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <footer>
+        <p><i class="fas fa-exclamation-circle"></i> Note: This is a simulation for demonstration purposes. Actual DICOM SR conversion requires specialized libraries and would typically be implemented on the server side with proper DICOM validation.</p>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const uploadArea = document.getElementById('uploadArea');
+            const fileInput = document.getElementById('fileInput');
+            const fileInfo = document.getElementById('fileInfo');
+            const fileName = document.getElementById('fileName');
+            const fileSize = document.getElementById('fileSize');
+            const fileType = document.getElementById('fileType');
+            const pdfPreview = document.getElementById('pdfPreview');
+            const convertBtn = document.getElementById('convertBtn');
+            const progressContainer = document.getElementById('progressContainer');
+            const progressBar = document.getElementById('progressBar');
+            const statusMessage = document.getElementById('statusMessage');
+            const dicomPreview = document.getElementById('dicomPreview');
+            const downloadBtn = document.getElementById('downloadBtn');
+            const metadataForm = document.getElementById('metadataForm');
+            const steps = document.querySelectorAll('.step');
+            
+            // Handle drag and drop events
+            uploadArea.addEventListener('click', () => fileInput.click());
+            
+            uploadArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadArea.classList.add('highlight');
+            });
+            
+            uploadArea.addEventListener('dragleave', () => {
+                uploadArea.classList.remove('highlight');
+            });
+            
+            uploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadArea.classList.remove('highlight');
+                if (e.dataTransfer.files.length) {
+                    handleFile(e.dataTransfer.files[0]);
+                }
+            });
+            
+            fileInput.addEventListener('change', () => {
+                if (fileInput.files.length) {
+                    handleFile(fileInput.files[0]);
+                }
+            });
+            
+            // Handle the selected file
+            function handleFile(file) {
+                if (file.type !== 'application/pdf') {
+                    showStatus('Please upload a PDF file', 'error');
+                    return;
+                }
+                
+                // Display file information
+                fileInfo.style.display = 'block';
+                fileName.innerHTML = `<strong>Name:</strong> ${file.name}`;
+                fileSize.innerHTML = `<strong>Size:</strong> ${(file.size / 1024).toFixed(2)} KB`;
+                fileType.innerHTML = `<strong>Type:</strong> ${file.type}`;
+                
+                // Show metadata form
+                metadataForm.style.display = 'grid';
+                
+                // Simulate PDF preview (in a real app, you would use PDF.js)
+                pdfPreview.textContent = `MEDICAL REPORT EXTRACTION - SIMULATION\n==========================================\n\nPatient: Sample, John\nID: P-12345-XX\nDOB: 1985-03-15\nStudy Date: 2023-09-15\n\nCLINICAL HISTORY:\nScreening mammography for breast cancer.\n\nFINDINGS:\nThe breast tissue is heterogeneously dense. There are no suspicious masses, distortions, or calcifications identified.\n\nIMPRESSION:\nBI-RADS Category 2: Benign findings. Routine screening recommended.\n\n`;
+                
+                // Enable convert button
+                convertBtn.disabled = false;
+                
+                // Update steps
+                steps[0].classList.add('completed');
+                steps[1].classList.add('active');
+                
+                // Reset conversion UI
+                progressContainer.style.display = 'none';
+                progressBar.style.width = '0%';
+                statusMessage.style.display = 'none';
+                downloadBtn.style.display = 'none';
+                dicomPreview.textContent = 'DICOM SR content will be displayed here after conversion';
+            }
+            
+            // Handle conversion
+            convertBtn.addEventListener('click', () => {
+                // Show progress
+                progressContainer.style.display = 'block';
+                statusMessage.style.display = 'block';
+                statusMessage.textContent = 'Converting PDF to DICOM SR...';
+                statusMessage.className = 'status info';
+                
+                // Update steps
+                steps[1].classList.remove('active');
+                steps[1].classList.add('completed');
+                steps[2].classList.add('active');
+                
+                // Simulate conversion progress
+                let progress = 0;
+                const interval = setInterval(() => {
+                    progress += 2;
+                    progressBar.style.width = `${progress}%`;
+                    
+                    if (progress >= 100) {
+                        clearInterval(interval);
+                        conversionComplete();
+                    }
+                }, 50);
+            });
+            
+            function conversionComplete() {
+                statusMessage.textContent = 'Conversion completed successfully!';
+                statusMessage.className = 'status success';
+                
+                // Update steps
+                steps[2].classList.remove('active');
+                steps[2].classList.add('completed');
+                steps[3].classList.add('active');
+                
+                // Get form values
+                const patientName = document.getElementById('patientName').value || 'Sample, John';
+                const patientID = document.getElementById('patientID').value || 'P-12345-XX';
+                const studyDate = document.getElementById('studyDate').value || '20230915';
+                const modality = document.getElementById('modality').value;
+                
+                // Display simulated DICOM SR content
+                dicomPreview.innerHTML = generateSampleDICOMSR(patientName, patientID, studyDate, modality);
+                
+                // Show download button
+                downloadBtn.style.display = 'block';
+            }
+            
+            // Generate sample DICOM SR content
+            function generateSampleDICOMSR(patientName, patientID, studyDate, modality) {
+                return `(0008,0005) CS [ISO_IR 100]      # Specific Character Set
+(0008,0060) CS [${modality}]               # Modality
+(0008,0070) LO [DICOMizer v2.0]        # Manufacturer
+(0008,0090) PN [Radiologist^Sample]    # Referring Physician
+(0010,0010) PN [${patientName}]         # Patient's Name
+(0010,0020) LO [${patientID}]              # Patient ID
+(0010,0030) DA [19850315]              # Patient's Birth Date
+(0010,0040) CS [F]                     # Patient's Sex
+(0020,000D) UI [1.2.826.0.1.3680043.2.135.1.${Math.floor(Math.random() * 1000000000)}] # Study Instance UID
+(0020,000E) UI [1.2.826.0.1.3680043.2.135.2.${Math.floor(Math.random() * 1000000000)}] # Series Instance UID
+(0008,0018) UI [1.2.826.0.1.3680043.2.135.3.${Math.floor(Math.random() * 1000000000)}] # SOP Instance UID
+(0008,0023) DA [${studyDate}]          # Content Date
+(0008,0033) TM [143000.000]            # Content Time
+(0040,A043) SQ (Item with nested sequence)
+  (0008,0104) LO [Radiology Report]        # Concept Name Code Meaning
+  (0008,0100) SH [121071]                  # Code Value
+  (0008,0102) SH [DCM]                     # Coding Scheme Designator
+(0040,A730) SQ (Item with nested sequence)
+  (0040,A043) SQ (Item with nested sequence)
+    (0008,0100) SH [121070]                # Code Value
+    (0008,0104) LO [Findings]              # Concept Name Code Meaning
+    (0008,0102) SH [DCM]                   # Coding Scheme Designator
+  (0040,A160) UT [The breast tissue is heterogeneously dense. There are no suspicious masses, distortions, or calcifications identified.] # Text Value
+(0040,A730) SQ (Item with nested sequence)
+  (0040,A043) SQ (Item with nested sequence)
+    (0008,0100) SH [121072]                # Code Value
+    (0008,0104) LO [Impression]            # Concept Name Code Meaning
+    (0008,0102) SH [DCM]                   # Coding Scheme Designator
+  (0040,A160) UT [BI-RADS Category 2: Benign findings. Routine screening recommended.] # Text Value`;
+            }
+            
+            // Handle download
+            downloadBtn.addEventListener('click', () => {
+                showStatus('Downloading DICOM SR file...', 'info');
+                
+                // In a real application, this would create an actual DICOM file
+                // For this simulation, we'll create a text file with the SR content
+                const blob = new Blob([dicomPreview.textContent], { type: 'text/plain' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'converted_report.dcm';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                
+                setTimeout(() => {
+                    showStatus('Download completed!', 'success');
+                }, 1000);
+            });
+            
+            function showStatus(message, type) {
+                statusMessage.textContent = message;
+                statusMessage.className = 'status ' + type;
+                statusMessage.style.display = 'block';
+            }
+            
+            // Set default study date to today
+            const today = new Date();
+            const yyyy = today.getFullYear();
+            const mm = String(today.getMonth() + 1).padStart(2, '0');
+            const dd = String(today.getDate()).padStart(2, '0');
+            document.getElementById('studyDate').value = `${yyyy}-${mm}-${dd}`;
+        });
+    </script>
+</body>
+</html>
