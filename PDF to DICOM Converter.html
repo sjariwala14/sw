@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF to DICOM Converter</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #2c3e50;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        h1 {
+            color: #3498db;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            color: #7f8c8d;
+            font-size: 1.2rem;
+        }
+        
+        .main-content {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .panel {
+            flex: 1;
+            min-width: 300px;
+            background: #fff;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .panel-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f1f1f1;
+            color: #3498db;
+        }
+        
+        .upload-area {
+            border: 2px dashed #3498db;
+            border-radius: 8px;
+            padding: 30px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 20px;
+        }
+        
+        .upload-area:hover {
+            background: #e8f4ff;
+        }
+        
+        .upload-icon {
+            font-size: 50px;
+            color: #3498db;
+            margin-bottom: 15px;
+        }
+        
+        .btn {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s;
+        }
+        
+        .btn:hover {
+            background: #2980b9;
+            transform: translateY(-2px);
+        }
+        
+        .btn-convert {
+            background: #2ecc71;
+            width: 100%;
+            justify-content: center;
+            margin: 20px 0;
+            padding: 15px;
+        }
+        
+        .btn-convert:hover {
+            background: #27ae60;
+        }
+        
+        .conversion-options {
+            margin: 20px 0;
+        }
+        
+        .option-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #34495e;
+        }
+        
+        select, input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        
+        .dicom-viewer {
+            background: #2c3e50;
+            border-radius: 5px;
+            overflow: hidden;
+            height: 300px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            margin-bottom: 20px;
+        }
+        
+        .dicom-meta {
+            background: #f9f9f9;
+            border-radius: 5px;
+            padding: 15px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .meta-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .meta-item:last-child {
+            border-bottom: none;
+        }
+        
+        .tag {
+            font-weight: 600;
+            color: #3498db;
+        }
+        
+        .value {
+            color: #7f8c8d;
+        }
+        
+        .status {
+            text-align: center;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+            background: #f8f9fa;
+            display: none;
+        }
+        
+        .success {
+            background: #d4edda;
+            color: #155724;
+            display: block;
+        }
+        
+        .progress-bar {
+            height: 10px;
+            background: #ecf0f1;
+            border-radius: 5px;
+            margin: 20px 0;
+            overflow: hidden;
+        }
+        
+        .progress {
+            height: 100%;
+            background: #3498db;
+            width: 0%;
+            transition: width 0.5s;
+        }
+        
+        .download-area {
+            text-align: center;
+            display: none;
+        }
+        
+        .btn-download {
+            background: #9b59b6;
+        }
+        
+        .btn-download:hover {
+            background: #8e44ad;
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            color: #7f8c8d;
+            font-size: 0.9rem;
+        }
+        
+        @media (max-width: 768px) {
+            .main-content {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>PDF to DICOM Converter</h1>
+            <p class="subtitle">Convert medical documents and reports to DICOM format with metadata</p>
+        </header>
+        
+        <div class="main-content">
+            <div class="panel">
+                <div class="panel-title">
+                    <i class="fas fa-file-pdf"></i>
+                    <h2>PDF Source</h2>
+                </div>
+                
+                <div class="upload-area" id="dropZone">
+                    <div class="upload-icon">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                    </div>
+                    <h3>Drag & Drop PDF File</h3>
+                    <p>or</p>
+                    <button class="btn" id="browseBtn">
+                        <i class="fas fa-folder-open"></i> Browse Files
+                    </button>
+                    <input type="file" id="fileInput" accept=".pdf" style="display: none;">
+                </div>
+                
+                <div class="selected-file" id="selectedFile">
+                    <p>No file selected</p>
+                </div>
+                
+                <div class="conversion-options">
+                    <div class="option-group">
+                        <label for="modality">Modality</label>
+                        <select id="modality">
+                            <option value="OT">Other (OT)</option>
+                            <option value="CR">Computed Radiography (CR)</option>
+                            <option value="CT">Computed Tomography (CT)</option>
+                            <option value="MR">Magnetic Resonance (MR)</option>
+                            <option value="US">Ultrasound (US)</option>
+                            <option value="XA">X-Ray Angiography (XA)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="option-group">
+                        <label for="resolution">Resolution (DPI)</label>
+                        <select id="resolution">
+                            <option value="150">150 DPI</option>
+                            <option value="200">200 DPI</option>
+                            <option value="300" selected>300 DPI</option>
+                            <option value="400">400 DPI</option>
+                        </select>
+                    </div>
+                    
+                    <div class="option-group">
+                        <label for="patientId">Patient ID (optional)</label>
+                        <input type="text" id="patientId" placeholder="Enter Patient ID">
+                    </div>
+                </div>
+                
+                <button class="btn btn-convert" id="convertBtn">
+                    <i class="fas fa-cogs"></i> Convert to DICOM
+                </button>
+                
+                <div class="progress-bar">
+                    <div class="progress" id="progressBar"></div>
+                </div>
+                
+                <div class="status" id="statusMessage"></div>
+            </div>
+            
+            <div class="panel">
+                <div class="panel-title">
+                    <i class="fas fa-file-medical"></i>
+                    <h2>DICOM Output</h2>
+                </div>
+                
+                <div class="dicom-viewer">
+                    <p>DICOM image will appear here after conversion</p>
+                </div>
+                
+                <h3>DICOM Metadata</h3>
+                <div class="dicom-meta">
+                    <div class="meta-item">
+                        <span class="tag">Patient ID:</span>
+                        <span class="value">Not specified</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="tag">Modality:</span>
+                        <span class="value">Not specified</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="tag">Study Date:</span>
+                        <span class="value">-</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="tag">Series Number:</span>
+                        <span class="value">-</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="tag">Instance Number:</span>
+                        <span class="value">-</span>
+                    </div>
+                </div>
+                
+                <div class="download-area" id="downloadArea">
+                    <button class="btn btn-download" id="downloadBtn">
+                        <i class="fas fa-download"></i> Download DICOM File
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>Note: This is a frontend demonstration. Actual DICOM conversion requires backend processing.</p>
+            <p>© 2023 Medical Imaging Tools</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const fileInput = document.getElementById('fileInput');
+            const browseBtn = document.getElementById('browseBtn');
+            const dropZone = document.getElementById('dropZone');
+            const selectedFile = document.getElementById('selectedFile');
+            const convertBtn = document.getElementById('convertBtn');
+            const progressBar = document.getElementById('progressBar');
+            const statusMessage = document.getElementById('statusMessage');
+            const downloadArea = document.getElementById('downloadArea');
+            const downloadBtn = document.getElementById('downloadBtn');
+            const modalitySelect = document.getElementById('modality');
+            const patientIdInput = document.getElementById('patientId');
+            const metaItems = document.querySelectorAll('.meta-item .value');
+            
+            // Browse button click handler
+            browseBtn.addEventListener('click', () => {
+                fileInput.click();
+            });
+            
+            // File input change handler
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files.length > 0) {
+                    displaySelectedFile(e.target.files[0]);
+                }
+            });
+            
+            // Drag and drop handlers
+            dropZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropZone.style.background = '#e8f4ff';
+                dropZone.style.borderColor = '#2980b9';
+            });
+            
+            dropZone.addEventListener('dragleave', () => {
+                dropZone.style.background = '';
+                dropZone.style.borderColor = '#3498db';
+            });
+            
+            dropZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropZone.style.background = '';
+                dropZone.style.borderColor = '#3498db';
+                
+                if (e.dataTransfer.files.length > 0) {
+                    const file = e.dataTransfer.files[0];
+                    if (file.type === 'application/pdf') {
+                        displaySelectedFile(file);
+                    } else {
+                        alert('Please drop a PDF file');
+                    }
+                }
+            });
+            
+            // Convert button click handler
+            convertBtn.addEventListener('click', () => {
+                if (!fileInput.files[0]) {
+                    alert('Please select a PDF file first');
+                    return;
+                }
+                
+                // Simulate conversion process
+                simulateConversion();
+            });
+            
+            // Download button click handler
+            downloadBtn.addEventListener('click', () => {
+                alert('In a real application, this would download the DICOM file. This is a frontend demonstration.');
+            });
+            
+            // Display selected file
+            function displaySelectedFile(file) {
+                selectedFile.innerHTML = `
+                    <p><i class="fas fa-file-pdf"></i> <strong>${file.name}</strong> (${formatFileSize(file.size)})</p>
+                `;
+            }
+            
+            // Format file size
+            function formatFileSize(bytes) {
+                if (bytes < 1024) return bytes + ' bytes';
+                else if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+                else return (bytes / 1048576).toFixed(1) + ' MB';
+            }
+            
+            // Simulate conversion process
+            function simulateConversion() {
+                // Reset UI
+                progressBar.style.width = '0%';
+                statusMessage.className = 'status';
+                downloadArea.style.display = 'none';
+                
+                // Disable convert button during conversion
+                convertBtn.disabled = true;
+                
+                // Update metadata preview
+                metaItems[0].textContent = patientIdInput.value || 'Not specified';
+                metaItems[1].textContent = modalitySelect.options[modalitySelect.selectedIndex].text;
+                metaItems[2].textContent = new Date().toISOString().split('T')[0];
+                metaItems[3].textContent = Math.floor(Math.random() * 10) + 1;
+                metaItems[4].textContent = Math.floor(Math.random() * 100) + 1;
+                
+                // Simulate progress
+                let progress = 0;
+                const interval = setInterval(() => {
+                    progress += Math.random() * 10;
+                    if (progress >= 100) {
+                        progress = 100;
+                        clearInterval(interval);
+                        
+                        // Conversion complete
+                        statusMessage.textContent = 'Conversion successful!';
+                        statusMessage.className = 'status success';
+                        downloadArea.style.display = 'block';
+                        convertBtn.disabled = false;
+                        
+                        // Update DICOM viewer background to represent an image
+                        document.querySelector('.dicom-viewer').innerHTML = `
+                            <div style="text-align: center;">
+                                <i class="fas fa-image" style="font-size: 48px; margin-bottom: 15px;"></i>
+                                <p>DICOM Preview</p>
+                                <p style="font-size: 12px; margin-top: 10px;">${fileInput.files[0].name.replace('.pdf', '.dcm')}</p>
+                            </div>
+                        `;
+                    }
+                    
+                    progressBar.style.width = progress + '%';
+                }, 200);
+            }
+        });
+    </script>
+</body>
+</html>
